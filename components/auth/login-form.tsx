@@ -1,25 +1,48 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { validateEmail, validatePassword } from '@/lib/utils/validation'
 
 export function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState('')
-  const supabase = createClient()
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+  const router = useRouter()
+
+  const validateForm = () => {
+    const newErrors: { email?: string; password?: string } = {}
+
+    if (!validateEmail(email)) {
+      newErrors.email = '请输入有效的邮箱地址'
+    }
+
+    const passwordValidation = validatePassword(password)
+    if (!passwordValidation.isValid) {
+      newErrors.password = passwordValidation.message
+    }
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (!validateForm()) {
+      return
+    }
+
     setLoading(true)
-    setMessage('')
 
     try {
+      const supabase = createClient()
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -27,22 +50,24 @@ export function LoginForm() {
 
       if (error) throw error
 
-      setMessage('登录成功')
-      setTimeout(() => {
-        window.location.href = '/dashboard'
-      }, 500)
+      router.push('/dashboard')
+      router.refresh()
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : '登录失败')
+      setErrors({ email: error instanceof Error ? error.message : '登录失败' })
     } finally {
       setLoading(false)
     }
   }
 
   const handleSignUp = async () => {
+    if (!validateForm()) {
+      return
+    }
+
     setLoading(true)
-    setMessage('')
 
     try {
+      const supabase = createClient()
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -50,9 +75,10 @@ export function LoginForm() {
 
       if (error) throw error
 
-      setMessage('注册成功，请查收邮箱验证链接')
+      setErrors({})
+      // 成功消息可以通过 toast 显示，这里暂时清空错误
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : '注册失败')
+      setErrors({ email: error instanceof Error ? error.message : '注册失败' })
     } finally {
       setLoading(false)
     }
@@ -66,15 +92,6 @@ export function LoginForm() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleLogin} className="space-y-4">
-          {message && (
-            <div className={`p-3 rounded-md text-sm ${
-              message.includes('成功')
-                ? 'bg-green-50 text-green-700 border border-green-200'
-                : 'bg-red-50 text-red-700 border border-red-200'
-            }`}>
-              {message}
-            </div>
-          )}
           <div className="space-y-2">
             <Label htmlFor="email">邮箱</Label>
             <Input
@@ -82,9 +99,15 @@ export function LoginForm() {
               type="email"
               placeholder="your@email.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              onChange={(e) => {
+                setEmail(e.target.value)
+                if (errors.email) setErrors({ ...errors, email: undefined })
+              }}
+              className={errors.email ? 'border-red-500' : ''}
             />
+            {errors.email && (
+              <p className="text-sm text-red-500">{errors.email}</p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">密码</Label>
@@ -92,9 +115,15 @@ export function LoginForm() {
               id="password"
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
+              onChange={(e) => {
+                setPassword(e.target.value)
+                if (errors.password) setErrors({ ...errors, password: undefined })
+              }}
+              className={errors.password ? 'border-red-500' : ''}
             />
+            {errors.password && (
+              <p className="text-sm text-red-500">{errors.password}</p>
+            )}
           </div>
           <div className="flex gap-2">
             <Button type="submit" disabled={loading} className="flex-1 bg-pink-500 hover:bg-pink-600">

@@ -8,6 +8,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Plus, X } from 'lucide-react'
 import { useTopics } from '@/lib/hooks/use-topics'
 import { createClient } from '@/lib/supabase/client'
+import { validateTopicForm } from '@/lib/utils/validation'
+import { toast } from 'sonner'
 
 export function TopicDialog() {
   const [open, setOpen] = useState(false)
@@ -17,16 +19,36 @@ export function TopicDialog() {
   const [tags, setTags] = useState('')
   const [priority, setPriority] = useState<'high' | 'medium' | 'low'>('medium')
   const [loading, setLoading] = useState(false)
+  const [errors, setErrors] = useState<{ title?: string; description?: string; referenceUrl?: string }>({})
 
   const { createTopic } = useTopics()
-  const supabase = createClient()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
 
+    // 验证表单
+    const validation = validateTopicForm({ title, description, referenceUrl })
+    if (!validation.isValid) {
+      const newErrors: { title?: string; description?: string; referenceUrl?: string } = {}
+      validation.errors.forEach(error => {
+        if (error.includes('标题')) newErrors.title = error
+        else if (error.includes('描述')) newErrors.description = error
+        else if (error.includes('URL')) newErrors.referenceUrl = error
+      })
+      setErrors(newErrors)
+      return
+    }
+
+    setLoading(true)
+    setErrors({})
+
+    const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) {
+      toast.error('请先登录')
+      setLoading(false)
+      return
+    }
 
     createTopic.mutate(
       {
@@ -90,10 +112,17 @@ export function TopicDialog() {
               <Input
                 id="title"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value)
+                  if (errors.title) setErrors({ ...errors, title: undefined })
+                }}
                 placeholder="输入选题标题"
-                required
+                className={errors.title ? 'border-red-500' : ''}
+                maxLength={100}
               />
+              {errors.title && (
+                <p className="text-sm text-red-500">{errors.title}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -101,10 +130,18 @@ export function TopicDialog() {
               <Textarea
                 id="description"
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => {
+                  setDescription(e.target.value)
+                  if (errors.description) setErrors({ ...errors, description: undefined })
+                }}
                 placeholder="详细描述这个选题..."
                 rows={3}
+                className={errors.description ? 'border-red-500' : ''}
+                maxLength={1000}
               />
+              {errors.description && (
+                <p className="text-sm text-red-500">{errors.description}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -113,9 +150,16 @@ export function TopicDialog() {
                 id="url"
                 type="url"
                 value={referenceUrl}
-                onChange={(e) => setReferenceUrl(e.target.value)}
+                onChange={(e) => {
+                  setReferenceUrl(e.target.value)
+                  if (errors.referenceUrl) setErrors({ ...errors, referenceUrl: undefined })
+                }}
                 placeholder="https://..."
+                className={errors.referenceUrl ? 'border-red-500' : ''}
               />
+              {errors.referenceUrl && (
+                <p className="text-sm text-red-500">{errors.referenceUrl}</p>
+              )}
             </div>
 
             <div className="space-y-2">

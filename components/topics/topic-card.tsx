@@ -4,12 +4,12 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Trash2, Archive, ExternalLink } from 'lucide-react'
-import type { TablesRow } from '@/lib/supabase/types'
+import type { Topic } from '@/lib/hooks/use-topics'
 import { formatDistanceToNow } from '@/lib/utils/date'
 
 interface TopicCardProps {
-  topic: TablesRow<'topics'>
-  onUpdate: (id: string, data: any) => void
+  topic: Topic
+  onUpdate: (data: any) => void
   onDelete: (id: string) => void
 }
 
@@ -67,7 +67,7 @@ export function TopicCard({ topic, onUpdate, onDelete }: TopicCardProps) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => onUpdate(topic.id, { status: 'archived' })}
+              onClick={() => onUpdate({ id: topic.id, status: 'archived' })}
             >
               <Archive className="w-4 h-4" />
             </Button>

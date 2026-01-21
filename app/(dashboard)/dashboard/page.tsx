@@ -1,16 +1,21 @@
-import { createServerClient } from '@/lib/supabase/server'
+import { getCurrentUser } from '@/lib/auth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Plus, Lightbulb, FileText, Calendar } from 'lucide-react'
 import Link from 'next/link'
+import { createServerClient } from '@/lib/supabase/server'
+
+// 强制动态渲染，不在构建时预渲染
+export const dynamic = 'force-dynamic'
 
 export default async function DashboardPage() {
-  const supabase = createServerClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
+  // 获取当前用户（中间件已保证用户已认证）
+  const user = await getCurrentUser()
   if (!user) {
     return null
   }
+
+  const supabase = await createServerClient()
 
   // Get stats
   const [{ count: topicsCount }, { count: notesCount }] = await Promise.all([

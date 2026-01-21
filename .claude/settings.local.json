@@ -10,7 +10,9 @@
       "Bash(git commit:*)",
       "Bash(git config:*)",
       "Bash(pnpm add:*)",
-      "Bash(pnpm dlx:*)"
+      "Bash(pnpm dlx:*)",
+      "Bash(gh pr create:*)",
+      "Skill(superpowers:subagent-driven-development)"
     ]
   }
 }

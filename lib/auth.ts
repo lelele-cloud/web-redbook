@@ -1,7 +1,16 @@
 import { createServerClient } from '@/lib/supabase/server'
+import type { User } from '@supabase/supabase-js'
+import type { Database } from '@/types/database'
 
-export async function getCurrentUser() {
-  const supabase = createServerClient()
+type Profile = Database['public']['Tables']['profiles']['Row']
+type UserWithProfile = User & { profile: Profile | null }
+
+/**
+ * 获取当前登录用户及其 profile 数据
+ * @returns 用户对象及 profile，未登录返回 null
+ */
+export async function getCurrentUser(): Promise<UserWithProfile | null> {
+  const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) return null
@@ -13,13 +22,5 @@ export async function getCurrentUser() {
     .eq('id', user.id)
     .single()
 
-  return { ...user, profile }
-}
-
-export async function requireAuth() {
-  const user = await getCurrentUser()
-  if (!user) {
-    throw new Error('Unauthorized')
-  }
-  return user
+  return { ...user, profile } as UserWithProfile
 }

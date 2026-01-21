@@ -1,8 +1,9 @@
 'use client'
 
-import { useTopics } from '@/lib/hooks/use-topics'
+import { useTopics, type Topic } from '@/lib/hooks/use-topics'
 import { TopicCard } from '@/components/topics/topic-card'
 import { TopicDialog } from '@/components/topics/topic-dialog'
+import { TopicCardSkeleton } from '@/components/topics/topic-card-skeleton'
 import { Input } from '@/components/ui/input'
 import { useState } from 'react'
 
@@ -10,7 +11,7 @@ export default function TopicsPage() {
   const { topics, isLoading, deleteTopic, updateTopic } = useTopics()
   const [search, setSearch] = useState('')
 
-  const filteredTopics = topics.filter(topic =>
+  const filteredTopics = topics.filter((topic: Topic) =>
     topic.title.toLowerCase().includes(search.toLowerCase()) ||
     topic.description?.toLowerCase().includes(search.toLowerCase())
   )
@@ -35,7 +36,11 @@ export default function TopicsPage() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-gray-500">加载中...</div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <TopicCardSkeleton key={i} />
+          ))}
+        </div>
       ) : filteredTopics.length === 0 ? (
         <div className="text-center py-12">
           <div className="text-6xl mb-4">💡</div>
@@ -45,7 +50,7 @@ export default function TopicsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredTopics.map((topic) => (
+          {filteredTopics.map((topic: Topic) => (
             <TopicCard
               key={topic.id}
               topic={topic}
